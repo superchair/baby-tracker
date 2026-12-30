@@ -45,6 +45,11 @@ export function formatDayLabel(key: string): string {
   return new Date(y, m - 1, d).toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
+/** "Aug 31, 2026" */
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 /** Midnight, `daysAgo` days before today, in local time. */
 export function startOfDaysAgo(daysAgo: number): Date {
   const d = new Date();

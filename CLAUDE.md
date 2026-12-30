@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Baby Tracker is a PWA for one household to log a baby's feedings and diaper changes. It is live at https://baby.brownserv.org and holds real family data.
+Baby Tracker is a PWA for one household to log a baby's feedings, solids and diaper changes. It is live at https://baby.brownserv.org and holds real family data.
 
 `frontend/` (React SPA) and `infra/` (AWS CDK app plus Lambda handlers) are independent npm projects. There is no root `package.json`, so run commands from inside each one.
 
@@ -30,7 +30,7 @@ npx jest -t "name of test"          # one test by name
 AWS_PROFILE=superchair npx cdk diff
 ```
 
-The only test is the empty CDK template placeholder, so a passing `npm test` verifies nothing. The frontend has no test runner.
+`npm test` covers only the solids and exposures handlers, with DynamoDB mocked (`test/solids.test.ts`); the CDK template test is an empty placeholder. The frontend has no test runner.
 
 There is no local backend: `npm run dev` talks to the deployed API, so events logged locally are written to the production table.
 
@@ -46,7 +46,7 @@ cd frontend && npm run build && cd ../infra && AWS_PROFILE=superchair npx cdk de
 
 **Runtime config:** the API URL is not baked into the frontend build. CDK writes `/config.json` at deploy time, and `ConfigGate` in `App.tsx` loads it before anything else renders. `VITE_API_URL` is the fallback when that file is missing.
 
-**API contract:** types are maintained by hand on both sides, in `infra/lambda/shared/types.ts` (Zod schemas, source of truth) and `frontend/src/api/types.ts`. Change them together. A new event type also touches `EVENT_META` in `frontend/src/utils/eventMeta.ts` and the reminder logic in `lambda/reminderCheck`.
+**API contract:** types are maintained by hand on both sides, in `infra/lambda/shared/types.ts` (Zod schemas, source of truth) and `frontend/src/api/types.ts`. Change them together. The allergen list is also duplicated there. A new event type also touches `EVENT_META` in `frontend/src/utils/eventMeta.ts` and the reminder logic in `lambda/reminderCheck`.
 
 **Auth:** Auth0 handles login, and the authorizer verifies the access token through JWKS. The email allowlist is an Auth0 Login Action that exists only in the Auth0 dashboard, not in this repo.
 
@@ -59,6 +59,7 @@ cd frontend && npm run build && cd ../infra && AWS_PROFILE=superchair npx cdk de
 - An event's `startTime` is part of its sort key. Update and delete therefore need the original `startTime` as well as the id, and changing the time (`newStartTime`) is a transactional delete and put.
 - Range queries compare `startTime` as a string, so it must always be UTC in `Date.toISOString()` format. The API only checks that it is non-empty.
 - Listing by type uses `GSI1`; listing everything uses the main table.
+- `GET /exposures` counts allergen exposures by reading every solids event, with no date limit.
 - `GET /events` silently clamps to 90 days and 1000 items, and defaults to the last 30 days. Pass `limit` when only the latest event is needed, as the dashboard does.
 
 **Reminders:** EventBridge runs `reminderCheck` every 15 minutes. It dedupes by storing the `startTime` of the event it last notified about in `lastNotifiedAt` on the config item. Push endpoints are restricted by `isAllowedPushEndpoint` to prevent SSRF, checked both when subscribing and before sending. VAPID keys live in Secrets Manager and are created by `infra/scripts/setup-secrets.mjs`; re-running it breaks existing subscriptions.

@@ -1,6 +1,6 @@
 // Shared types for the Baby Tracker API contract.
 
-export type EventType = 'FEEDING' | 'DIAPER';
+export type EventType = 'FEEDING' | 'DIAPER' | 'SOLIDS';
 
 export interface FeedingDetails {
   amountMl: number;
@@ -10,6 +10,26 @@ export interface DiaperDetails {
   wet: boolean;
   dirty: boolean;
 }
+
+export type Allergen =
+  | 'MILK'
+  | 'EGGS'
+  | 'PEANUTS'
+  | 'TREE_NUTS'
+  | 'SOY'
+  | 'WHEAT'
+  | 'FISH'
+  | 'SHELLFISH'
+  | 'SESAME'
+  | 'MUSTARD'
+  | 'SULPHITES';
+
+export interface SolidsDetails {
+  description: string;
+  allergens: Allergen[];
+}
+
+export type EventDetails = FeedingDetails | DiaperDetails | SolidsDetails;
 
 interface BaseEvent {
   id: string;
@@ -31,14 +51,19 @@ export interface DiaperEvent extends BaseEvent {
   details: DiaperDetails;
 }
 
-export type Event = FeedingEvent | DiaperEvent;
+export interface SolidsEvent extends BaseEvent {
+  type: 'SOLIDS';
+  details: SolidsDetails;
+}
+
+export type Event = FeedingEvent | DiaperEvent | SolidsEvent;
 
 export interface CreateEventRequest {
   type: EventType;
   startTime: string;
   endTime?: string | null;
   notes?: string;
-  details: FeedingDetails | DiaperDetails;
+  details: EventDetails;
 }
 
 export interface UpdateEventRequest {
@@ -48,7 +73,7 @@ export interface UpdateEventRequest {
   newStartTime?: string;
   endTime?: string;
   notes?: string;
-  details?: FeedingDetails | DiaperDetails;
+  details?: EventDetails;
 }
 
 export interface GetEventsQuery {
@@ -62,6 +87,17 @@ export interface GetEventsQuery {
 
 export interface GetEventsResponse {
   events: Event[];
+}
+
+export interface AllergenExposure {
+  allergen: Allergen;
+  count: number;
+  firstAt: string | null;
+  lastAt: string | null;
+}
+
+export interface ExposuresResponse {
+  exposures: AllergenExposure[];
 }
 
 export interface ReminderThresholds {

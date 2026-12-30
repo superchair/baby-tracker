@@ -4,6 +4,7 @@ import type { Event, EventType } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { EditEventForm } from '../components/history/EditEventForm';
 import { LoadingScreen } from '../components/LoadingScreen';
+import { summarizeAllergens } from '../utils/allergens';
 import { EVENT_META, summarizeEvent, summarizeTimeRange } from '../utils/eventMeta';
 import { formatDateTime, startOfDaysAgo, toDateInputValue } from '../utils/time';
 
@@ -11,6 +12,7 @@ const TYPE_FILTERS: { value: EventType | 'ALL'; label: string }[] = [
   { value: 'ALL', label: 'All' },
   { value: 'FEEDING', label: 'Feeding' },
   { value: 'DIAPER', label: 'Diaper' },
+  { value: 'SOLIDS', label: 'Solids' },
 ];
 
 export default function History() {
@@ -156,6 +158,9 @@ export default function History() {
                   <>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-slate-800">{summarizeEvent(event)}</p>
+                      {event.type === 'SOLIDS' && (
+                        <p className="text-xs text-slate-600">{summarizeAllergens(event.details.allergens)}</p>
+                      )}
                       <p className="truncate text-xs text-slate-500">
                         {formatDateTime(event.startTime).split(',')[0]}, {summarizeTimeRange(event)} · {event.createdBy}
                       </p>

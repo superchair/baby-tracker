@@ -23,6 +23,14 @@ export const EVENT_META: Record<
     ringClass: 'ring-amber-500',
     hex: '#f59e0b',
   },
+  SOLIDS: {
+    label: 'Solids',
+    icon: '\u{1F963}', // bowl with spoon
+    textClass: 'text-emerald-700',
+    bgClass: 'bg-emerald-600',
+    ringClass: 'ring-emerald-600',
+    hex: '#059669',
+  },
 };
 
 /** One-line human summary of an event's details, for list rows. */
@@ -39,6 +47,8 @@ export function summarizeEvent(event: Event): string {
       if (dirty) return 'Dirty';
       return 'Diaper change';
     }
+    case 'SOLIDS':
+      return event.details.description;
     default:
       return '';
   }

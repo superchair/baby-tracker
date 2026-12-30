@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const EVENT_TYPES = ["FEEDING", "DIAPER"] as const;
+export const EVENT_TYPES = ["FEEDING", "DIAPER", "SOLIDS"] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
 export const FeedingDetailsSchema = z
@@ -16,18 +16,46 @@ export const DiaperDetailsSchema = z
   })
   .strict();
 
+// Health Canada's priority food allergens.
+// https://www.canada.ca/en/health-canada/services/food-allergies-intolerances/food-allergies.html
+export const ALLERGENS = [
+  "MILK",
+  "EGGS",
+  "PEANUTS",
+  "TREE_NUTS",
+  "SOY",
+  "WHEAT",
+  "FISH",
+  "SHELLFISH",
+  "SESAME",
+  "MUSTARD",
+  "SULPHITES",
+] as const;
+export type Allergen = (typeof ALLERGENS)[number];
+
+export const SolidsDetailsSchema = z
+  .object({
+    description: z.string().trim().min(1).max(200),
+    // Deduplicated so one event never counts as two exposures to an allergen.
+    allergens: z.array(z.enum(ALLERGENS)).transform((list) => [...new Set(list)]),
+  })
+  .strict();
+
 export function detailsSchemaFor(type: EventType) {
   switch (type) {
     case "FEEDING":
       return FeedingDetailsSchema;
     case "DIAPER":
       return DiaperDetailsSchema;
+    case "SOLIDS":
+      return SolidsDetailsSchema;
   }
 }
 
 export type FeedingDetails = z.infer<typeof FeedingDetailsSchema>;
 export type DiaperDetails = z.infer<typeof DiaperDetailsSchema>;
-export type EventDetails = FeedingDetails | DiaperDetails;
+export type SolidsDetails = z.infer<typeof SolidsDetailsSchema>;
+export type EventDetails = FeedingDetails | DiaperDetails | SolidsDetails;
 
 export interface EventRecord {
   PK: string;
@@ -98,6 +126,19 @@ export const UpdateEventBodySchema = z.object({
   notes: z.string().max(2000).optional(),
   details: z.unknown().optional(),
 });
+
+// -------- Allergen exposures --------
+
+export interface AllergenExposure {
+  allergen: Allergen;
+  count: number;
+  firstAt: string | null;
+  lastAt: string | null;
+}
+
+export interface ExposuresResponse {
+  exposures: AllergenExposure[];
+}
 
 // -------- Household config --------
 

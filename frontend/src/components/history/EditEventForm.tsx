@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ApiError, updateEvent } from '../../api/client';
-import type { Event } from '../../api/types';
+import type { Event, EventDetails, SolidsDetails } from '../../api/types';
 import { dateTimeInputValueToIso, toDateTimeInputValue } from '../../utils/time';
+import { SolidsFields } from '../SolidsFields';
 
 export function EditEventForm({
   event,
@@ -16,14 +17,19 @@ export function EditEventForm({
   const [amountMl, setAmountMl] = useState(event.type === 'FEEDING' ? String(event.details.amountMl) : '');
   const [wet, setWet] = useState(event.type === 'DIAPER' ? event.details.wet : false);
   const [dirty, setDirty] = useState(event.type === 'DIAPER' ? event.details.dirty : false);
+  const [solids, setSolids] = useState<SolidsDetails>(
+    event.type === 'SOLIDS' ? event.details : { description: '', allergens: [] },
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    const details =
-      event.type === 'FEEDING'
-        ? { amountMl: Number(amountMl) }
-        : { wet, dirty };
+    const detailsByType: Record<Event['type'], EventDetails> = {
+      FEEDING: { amountMl: Number(amountMl) },
+      DIAPER: { wet, dirty },
+      SOLIDS: { ...solids, description: solids.description.trim() },
+    };
+    const details = detailsByType[event.type];
 
     if (event.type === 'FEEDING' && !(Number(amountMl) > 0)) {
       setError('Enter the amount.');
@@ -31,6 +37,11 @@ export function EditEventForm({
     }
     if (event.type === 'DIAPER' && !wet && !dirty) {
       setError('Select wet and/or dirty.');
+      return;
+    }
+
+    if (event.type === 'SOLIDS' && !solids.description.trim()) {
+      setError('Enter what it was.');
       return;
     }
 
@@ -61,7 +72,8 @@ export function EditEventForm({
         onChange={(e) => setTime(e.target.value)}
         className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
       />
-      {event.type === 'FEEDING' ? (
+      {event.type === 'SOLIDS' && <SolidsFields value={solids} onChange={setSolids} />}
+      {event.type === 'FEEDING' && (
         <input
           type="number"
           inputMode="numeric"
@@ -71,7 +83,8 @@ export function EditEventForm({
           placeholder="Amount (ml)"
           className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
         />
-      ) : (
+      )}
+      {event.type === 'DIAPER' && (
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"

@@ -5,6 +5,7 @@ import type {
   BabyConfig,
   CreateEventRequest,
   Event,
+  ExposuresResponse,
   GetEventsQuery,
   GetEventsResponse,
   PushSubscribeRequest,
@@ -120,6 +121,12 @@ export function deleteEvent(id: string, startTime: string): Promise<void> {
     method: 'DELETE',
     query: { startTime },
   });
+}
+
+// ---- exposures ----
+
+export function getExposures(): Promise<ExposuresResponse> {
+  return request<ExposuresResponse>('/exposures');
 }
 
 // ---- config ----

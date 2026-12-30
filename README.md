@@ -1,9 +1,9 @@
 # Baby Tracker
 
-A small, self-hosted web app for logging a baby's feedings and diaper
+A small, self-hosted web app for logging a baby's feedings, solids and diaper
 changes, built for a household of a few caregivers sharing one login. Log
 in with Google (or any allow-listed account), tap a big button to log a
-feeding or diaper change, browse history, and see basic stats — all from a
+feeding, solids or a diaper change, browse history, and see basic stats — all from a
 phone, installed as a PWA.
 
 **Live app:** https://baby.brownserv.org
@@ -12,11 +12,13 @@ phone, installed as a PWA.
 
 - One-tap logging: feeding (with quick-set 30/60/90ml buttons) and diaper
   changes, both with an editable time defaulting to "now"
-- Dashboard shows a per-day feeding/diaper activity chart (defaults to
+- Solids logging: what it was and which of Health Canada's 11 priority
+  allergens it contained, with recent solids one tap away
+- Dashboard shows a per-day feeding/diaper/solids activity chart (defaults to
   today, pick any past day via the date picker)
 - Filterable history (by type, date range, caregiver), with inline editing
 - Stats: feedings per day, feeding volume (total + average per feeding),
-  diaper changes per day
+  diaper changes per day, all-time exposures per allergen
 - Push notification reminders when it's been a while since the last
   feeding/diaper change
 - Installable as a PWA on iOS/Android/desktop

@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Legend, Line, R
 import { ApiError, getEvents } from '../api/client';
 import type { Event } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { ExposureCard } from '../components/stats/ExposureCard';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { EVENT_META } from '../utils/eventMeta';
 import { dayKey, formatDayLabel, startOfDaysAgo } from '../utils/time';
@@ -247,6 +248,8 @@ export default function Stats() {
           />
         </div>
       )}
+
+      <ExposureCard />
     </div>
   );
 }

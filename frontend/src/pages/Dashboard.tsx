@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ApiError, getEvents } from '../api/client';
-import type { Event } from '../api/types';
+import type { Event, EventType } from '../api/types';
 import { DiaperLogger } from '../components/dashboard/DiaperLogger';
 import { FeedingTracker } from '../components/dashboard/FeedingTracker';
+import { SolidsLogger } from '../components/dashboard/SolidsLogger';
 import { RecentSummary } from '../components/dashboard/RecentSummary';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { LoadingScreen } from '../components/LoadingScreen';
@@ -23,7 +24,7 @@ function ChartLoadingPlaceholder() {
   );
 }
 
-type ActiveLogger = 'FEEDING' | 'DIAPER' | null;
+type ActiveLogger = EventType | null;
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
@@ -81,11 +82,20 @@ export default function Dashboard() {
               <span className="text-4xl">{EVENT_META.DIAPER.icon}</span>
               <span className="text-lg font-semibold">Log diaper change</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveLogger('SOLIDS')}
+              className="flex flex-col items-center justify-center gap-2 rounded-xl bg-emerald-600 py-8 text-white active:bg-emerald-700"
+            >
+              <span className="text-4xl">{EVENT_META.SOLIDS.icon}</span>
+              <span className="text-lg font-semibold">Log solids</span>
+            </button>
           </div>
         </div>
       )}
       {activeLogger === 'FEEDING' && <FeedingTracker onClose={() => setActiveLogger(null)} onLogged={refreshAll} />}
       {activeLogger === 'DIAPER' && <DiaperLogger onClose={() => setActiveLogger(null)} onLogged={refreshAll} />}
+      {activeLogger === 'SOLIDS' && <SolidsLogger onClose={() => setActiveLogger(null)} onLogged={refreshAll} />}
       {activeLogger === null && (
         <Suspense fallback={<ChartLoadingPlaceholder />}>
           <DailyActivityChart refreshKey={activityRefreshKey} />

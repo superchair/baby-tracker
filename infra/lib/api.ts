@@ -76,6 +76,12 @@ export function createApi(
   });
 
   httpApi.addRoutes({
+    path: '/exposures',
+    methods: [HttpMethod.GET],
+    integration: new HttpLambdaIntegration('ExposuresGetIntegration', lambdas.exposuresGet),
+  });
+
+  httpApi.addRoutes({
     path: '/config',
     methods: [HttpMethod.GET],
     integration: new HttpLambdaIntegration('ConfigGetIntegration', lambdas.configGet),

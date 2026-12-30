@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CartesianGrid, Legend, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { ApiError, getEvents } from '../../api/client';
-import type { DiaperEvent, Event, FeedingEvent } from '../../api/types';
+import type { DiaperEvent, Event, EventType, FeedingEvent, SolidsEvent } from '../../api/types';
 import { EVENT_META } from '../../utils/eventMeta';
 import { dayKey, formatClockTime, formatDayLabel, formatMinutesOfDay, minutesSinceMidnight, toDateInputValue } from '../../utils/time';
 import { ErrorBanner } from '../ErrorBanner';
@@ -10,9 +10,10 @@ interface ActivityPoint {
   time: number;
   ml: number;
   label: string;
-  kind: 'FEEDING' | 'DIAPER';
+  kind: EventType;
   wet?: boolean;
   dirty?: boolean;
+  description?: string;
 }
 
 function buildFeedingPoints(events: Event[], targetDayKey: string): ActivityPoint[] {
@@ -41,12 +42,36 @@ function buildDiaperPoints(events: Event[], targetDayKey: string): ActivityPoint
     .sort((a, b) => a.time - b.time);
 }
 
+function buildSolidsPoints(events: Event[], targetDayKey: string): ActivityPoint[] {
+  return events
+    .filter((e): e is SolidsEvent => e.type === 'SOLIDS' && dayKey(e.startTime) === targetDayKey)
+    .map((e) => ({
+      time: minutesSinceMidnight(e.startTime),
+      ml: 0,
+      label: formatClockTime(e.startTime),
+      kind: 'SOLIDS' as const,
+      description: e.details.description,
+    }))
+    .sort((a, b) => a.time - b.time);
+}
+
 const DIRTY_DIAPER_COLOR = '#78350f'; // dark brown, vs. the amber used for wet-only
 
 function diaperPointLabel(point: ActivityPoint): string {
   if (point.wet && point.dirty) return 'Wet & dirty diaper';
   if (point.dirty) return 'Dirty diaper';
   return 'Wet diaper';
+}
+
+function pointLabel(point: ActivityPoint): string {
+  switch (point.kind) {
+    case 'FEEDING':
+      return `${point.ml} ml`;
+    case 'DIAPER':
+      return diaperPointLabel(point);
+    case 'SOLIDS':
+      return point.description ?? 'Solids';
+  }
 }
 
 const TIME_AXIS_TICKS = [0, 240, 480, 720, 960, 1200, 1440];
@@ -61,9 +86,9 @@ function ActivityTooltip({
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0].payload;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-sm">
+    <div className="max-w-[12rem] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-sm">
       <p className="text-slate-500">{point.label}</p>
-      <p className="font-medium text-slate-700">{point.kind === 'FEEDING' ? `${point.ml} ml` : diaperPointLabel(point)}</p>
+      <p className="line-clamp-3 break-words whitespace-normal font-medium text-slate-700">{pointLabel(point)}</p>
     </div>
   );
 }
@@ -100,9 +125,10 @@ export function DailyActivityChart({ refreshKey }: { refreshKey?: number }) {
   const isToday = selectedDate === toDateInputValue(new Date());
   const feeding = useMemo(() => buildFeedingPoints(events, selectedDate), [events, selectedDate]);
   const diaper = useMemo(() => buildDiaperPoints(events, selectedDate), [events, selectedDate]);
+  const solids = useMemo(() => buildSolidsPoints(events, selectedDate), [events, selectedDate]);
   const wetDiaper = diaper.filter((p) => !p.dirty);
   const dirtyDiaper = diaper.filter((p) => p.dirty);
-  const isEmpty = feeding.length === 0 && diaper.length === 0;
+  const isEmpty = feeding.length === 0 && diaper.length === 0 && solids.length === 0;
 
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
@@ -155,6 +181,7 @@ export function DailyActivityChart({ refreshKey }: { refreshKey?: number }) {
             <Scatter name="Feeding" data={feeding} fill={EVENT_META.FEEDING.hex} shape={dotShape(EVENT_META.FEEDING.hex)} />
             <Scatter name="Wet diaper" data={wetDiaper} fill={EVENT_META.DIAPER.hex} shape={dotShape(EVENT_META.DIAPER.hex)} />
             <Scatter name="Dirty diaper" data={dirtyDiaper} fill={DIRTY_DIAPER_COLOR} shape={dotShape(DIRTY_DIAPER_COLOR)} />
+            <Scatter name="Solids" data={solids} fill={EVENT_META.SOLIDS.hex} shape={dotShape(EVENT_META.SOLIDS.hex)} />
           </ScatterChart>
         </ResponsiveContainer>
       )}

@@ -156,7 +156,9 @@ immediately.
   site URL plus `http://localhost:5173` for local frontend development.
   The default stage is throttled (10 req/s, burst 20). `GET /events`
   (`lambda/eventsList`) caps date ranges to 90 days and results to 1000
-  items, clamping/truncating rather than erroring. `POST /push/subscribe`
+  items, clamping/truncating rather than erroring. `GET /exposures`
+  (`lambda/exposuresGet`) counts allergen exposures across every solids
+  event and is deliberately not date-limited. `POST /push/subscribe`
   only accepts `endpoint` URLs from a small allowlist of known Web Push
   services (FCM, Apple, Mozilla) — re-checked again in `reminderCheck`
   before sending — to prevent SSRF via an arbitrary registered endpoint.
