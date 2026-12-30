@@ -9,7 +9,8 @@ import { Construct } from 'constructs';
  *  - Event:        PK=BABY#<babyId>       SK=EVENT#<startTimeISO>#<eventId>
  *                   GSI1PK=BABY#<babyId>#TYPE#<type>  GSI1SK=<startTimeISO>
  *  - Milestone:    PK=BABY#<babyId>       SK=MILESTONE#<milestoneId>
- *                   (only reached milestones are stored; one item each)
+ *                   (only reached milestones are stored; one item each;
+ *                   photoIds point at files in the photo bucket)
  *  - Push sub:     PK=PUSHSUB              SK=sha256(endpoint) hex
  *  - Household cfg: PK=CONFIG              SK=HOUSEHOLD
  */

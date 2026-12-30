@@ -2,6 +2,7 @@ import type { APIGatewayProxyEventV2WithLambdaAuthorizer, APIGatewayProxyStructu
 import { DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../shared/ddb.js";
 import { noContent, errorResponse, HttpError, getCaregiverName } from "../shared/http.js";
+import { deleteAllPhotos } from "../shared/photos.js";
 import { BABY_PK, isMilestoneId, milestoneSK } from "../shared/types.js";
 
 type AuthCtx = { caregiverName: string };
@@ -17,6 +18,8 @@ export async function handler(
       return errorResponse(404, "unknown milestone");
     }
 
+    // Photos first: if this fails, the milestone is still there to clear again.
+    await deleteAllPhotos(id);
     await ddb.send(
       new DeleteCommand({
         TableName: TABLE_NAME,

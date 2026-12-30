@@ -30,7 +30,7 @@ npx jest -t "name of test"          # one test by name
 AWS_PROFILE=superchair npx cdk diff
 ```
 
-`npm test` covers only the solids, exposures and milestones handlers, with DynamoDB mocked, plus the table's backup settings; `test/infra.test.ts` is an empty placeholder. The frontend has no test runner.
+`npm test` covers only the solids, exposures, milestones and photo handlers, with DynamoDB and S3 mocked, plus the table and photo bucket settings; `test/infra.test.ts` is an empty placeholder. The frontend has no test runner.
 
 There is no local backend: `npm run dev` talks to the deployed API, so events logged locally are written to the production table.
 
@@ -66,6 +66,13 @@ cd frontend && npm run build && cd ../infra && AWS_PROFILE=superchair npx cdk de
 
 - The ids are in `infra/lambda/shared/types.ts` and `frontend/src/api/types.ts`; labels, groups and typical ages are in `frontend/src/utils/milestones.ts`. Never rename an id that has shipped, because it is stored in the table.
 - The feature only celebrates. Never show a milestone as late or overdue.
+
+**Photos:** optional, up to 6 per milestone. The files are in a private S3 bucket (`infra/lib/photos.ts`), and the milestone item holds only their ids. Key shapes are in `infra/lambda/shared/photos.ts`.
+
+- The browser resizes each photo, uploads it to `pending/` through a link from `POST /photo-uploads`, then sends its id in `PUT /milestones/{id}`, which copies it under the milestone. A lifecycle rule empties `pending/` after a day.
+- `PUT` takes `addPhotoIds` and `removePhotoIds`, never the full list, so that saving from a stale page can't delete someone else's photo.
+- Deleting is immediate and permanent, and only resized copies are kept. See `docs/adr/0001-photos-are-scrapbook-copies.md`.
+- View links expire after an hour, so don't store them or cache them in the service worker.
 
 **Reminders:** EventBridge runs `reminderCheck` every 15 minutes. It dedupes by storing the `startTime` of the event it last notified about in `lastNotifiedAt` on the config item. Push endpoints are restricted by `isAllowedPushEndpoint` to prevent SSRF, checked both when subscribing and before sending. VAPID keys live in Secrets Manager and are created by `infra/scripts/setup-secrets.mjs`; re-running it breaks existing subscriptions.
 

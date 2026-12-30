@@ -154,12 +154,35 @@ export type MilestoneId =
   | 'FIRST_HOLIDAY'
   | 'FIRST_BIRTHDAY';
 
+export const MAX_PHOTOS_PER_MILESTONE = 6;
+
+/** Both links expire after an hour. */
+export interface Photo {
+  id: string;
+  url: string;
+  thumbnailUrl: string;
+}
+
+/** A form to POST a file to, with the file as its last field. */
+export interface PresignedUpload {
+  url: string;
+  fields: Record<string, string>;
+}
+
+export interface PhotoUpload {
+  id: string;
+  photo: PresignedUpload;
+  thumbnail: PresignedUpload;
+}
+
 /** A milestone that has been reached; the API returns nothing for the rest. */
 export interface Milestone {
   id: MilestoneId;
   /** Calendar date, yyyy-mm-dd. */
   date: string;
   description?: string;
+  /** In the order they were added; left out when there are none. */
+  photos?: Photo[];
   createdBy: string;
   createdAt: string;
 }
@@ -171,6 +194,9 @@ export interface MilestonesResponse {
 export interface SetMilestoneRequest {
   date: string;
   description?: string;
+  /** Ids from uploads. Photos not mentioned in either list stay as they are. */
+  addPhotoIds?: string[];
+  removePhotoIds?: string[];
 }
 
 export interface ReminderThresholds {

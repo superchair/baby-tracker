@@ -209,19 +209,44 @@ export function isMilestoneId(value: string | undefined): value is MilestoneId {
   return (MILESTONE_IDS as readonly (string | undefined)[]).includes(value);
 }
 
+export const MAX_PHOTOS_PER_MILESTONE = 6;
+
+/** Both links expire after an hour. */
+export interface PhotoResponse {
+  id: string;
+  url: string;
+  thumbnailUrl: string;
+}
+
+/** A form to POST a file to, with the file as its last field. */
+export interface PresignedUpload {
+  url: string;
+  fields: Record<string, string>;
+}
+
+export interface PhotoUploadResponse {
+  id: string;
+  photo: PresignedUpload;
+  thumbnail: PresignedUpload;
+}
+
 /** A milestone that has been reached; ones not reached yet have no record. */
 export interface MilestoneResponse {
   id: MilestoneId;
   /** Calendar date (yyyy-mm-dd) with no time or timezone, unlike an event's startTime. */
   date: string;
   description?: string;
+  /** In the order they were added; left out when there are none. */
+  photos?: PhotoResponse[];
   createdBy: string;
   createdAt: string;
 }
 
-export interface MilestoneRecord extends MilestoneResponse {
+export interface MilestoneRecord extends Omit<MilestoneResponse, "photos"> {
   PK: string;
   SK: string;
+  /** Left out when there are none. The files are in S3 (see photos.ts). */
+  photoIds?: string[];
 }
 
 export interface MilestonesResponse {
@@ -234,20 +259,27 @@ export function milestoneSK(id: MilestoneId): string {
   return `${MILESTONE_SK_PREFIX}${id}`;
 }
 
-export function toMilestoneResponse(item: MilestoneRecord): MilestoneResponse {
+export function toMilestoneResponse(item: MilestoneRecord, photos: PhotoResponse[]): MilestoneResponse {
   return {
     id: item.id,
     date: item.date,
     description: item.description,
+    photos: photos.length > 0 ? photos : undefined,
     createdBy: item.createdBy,
     createdAt: item.createdAt,
   };
 }
 
+const PhotoIdsSchema = z.array(z.uuid()).max(MAX_PHOTOS_PER_MILESTONE);
+
+// Photos are sent as changes rather than a full list, so that saving from a
+// stale page can't delete a photo someone else just added.
 export const SetMilestoneBodySchema = z
   .object({
     date: z.iso.date(),
     description: z.string().trim().max(2000).optional(),
+    addPhotoIds: PhotoIdsSchema.optional(),
+    removePhotoIds: PhotoIdsSchema.optional(),
   })
   .strict();
 

@@ -1,30 +1,42 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ApiError, clearMilestone, getConfig, getMilestones } from '../api/client';
-import type { Milestone, MilestoneId } from '../api/types';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ApiError, getConfig, getMilestones } from '../api/client';
+import type { Milestone, MilestoneId, Photo } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { Confetti } from '../components/milestones/Confetti';
 import { MilestoneForm } from '../components/milestones/MilestoneForm';
+import { PhotoViewer } from '../components/milestones/PhotoViewer';
 import { MILESTONE_GROUPS } from '../utils/milestones';
 import type { MilestoneInfo } from '../utils/milestones';
 import { formatAgeInWeeks, formatCalendarDate } from '../utils/time';
 
 type Reached = Partial<Record<MilestoneId, Milestone>>;
 
-const TOTAL = MILESTONE_GROUPS.reduce((sum, group) => sum + group.milestones.length, 0);
+// Photo links expire an hour after they are fetched.
+const PHOTO_LINKS_STALE_MS = 50 * 60 * 1000;
+
+const ALL_MILESTONES = MILESTONE_GROUPS.flatMap((group) => group.milestones);
+
+const TOTAL = ALL_MILESTONES.length;
 
 function countReached(milestones: MilestoneInfo[], reached: Reached): number {
   return milestones.filter(({ id }) => reached[id]).length;
 }
 
+/** The checklist at /milestones, and the form for one milestone at /milestones/:id. */
 export default function Milestones() {
+  const { id: editingId } = useParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const openEditor = useRef<string | undefined>(undefined);
+  const listScrollY = useRef(0);
   const [reached, setReached] = useState<Reached | null>(null);
   const [birthDate, setBirthDate] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [clearError, setClearError] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<MilestoneId | null>(null);
-  const [clearingId, setClearingId] = useState<MilestoneId | null>(null);
+  const [failedUpload, setFailedUpload] = useState<{ id: MilestoneId; count: number } | null>(null);
+  const [viewing, setViewing] = useState<{ photo: Photo; alt: string } | null>(null);
+  const loadedAt = useRef(0);
   const [celebrating, setCelebrating] = useState(false);
   const stopCelebrating = useCallback(() => setCelebrating(false), []);
 
@@ -34,6 +46,7 @@ export default function Milestones() {
       const [{ milestones }, config] = await Promise.all([getMilestones(), getConfig()]);
       setReached(Object.fromEntries(milestones.map((m) => [m.id, m])));
       setBirthDate(config.babyBirthDate);
+      loadedAt.current = Date.now();
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.message : 'Failed to load milestones.');
     }
@@ -43,34 +56,76 @@ export default function Milestones() {
     load();
   }, [load]);
 
-  function handleSaved(saved: Milestone) {
-    if (!reached?.[saved.id]) setCelebrating(true);
-    setReached((prev) => ({ ...prev, [saved.id]: saved }));
-    setEditingId(null);
+  // An installed app can sit in the background for days, so renew the photo
+  // links when it comes back.
+  useEffect(() => {
+    function refreshStaleLinks() {
+      if (document.visibilityState === 'visible' && Date.now() - loadedAt.current > PHOTO_LINKS_STALE_MS) load();
+    }
+    document.addEventListener('visibilitychange', refreshStaleLinks);
+    return () => document.removeEventListener('visibilitychange', refreshStaleLinks);
+  }, [load]);
+
+  // The form opens at its top, and the list comes back where it was left.
+  useLayoutEffect(() => {
+    openEditor.current = editingId;
+    window.scrollTo(0, editingId ? 0 : listScrollY.current);
+    return () => {
+      openEditor.current = undefined;
+    };
+  }, [editingId]);
+
+  function startEditing(id: MilestoneId) {
+    setFailedUpload(null);
+    listScrollY.current = window.scrollY;
+    navigate(`/milestones/${id}`, { state: { fromList: true } });
   }
 
-  async function handleClear({ id, label }: MilestoneInfo) {
-    if (!window.confirm(`Clear "${label}"? This deletes its date and description.`)) return;
-    setClearingId(id);
-    setClearError(null);
-    try {
-      await clearMilestone(id);
-      setReached((prev) => ({ ...prev, [id]: undefined }));
-    } catch (err) {
-      setClearError(err instanceof ApiError ? err.message : 'Failed to clear the milestone.');
-    } finally {
-      setClearingId(null);
-    }
+  function closeEditor(id: MilestoneId) {
+    // A slow save can finish after the user has already gone back.
+    if (openEditor.current !== id) return;
+    if (state?.fromList) navigate(-1);
+    else navigate('/milestones', { replace: true });
+  }
+
+  function handleSaved(saved: Milestone, failedPhotos: number) {
+    if (!reached?.[saved.id]) setCelebrating(true);
+    setReached((prev) => ({ ...prev, [saved.id]: saved }));
+    setFailedUpload(failedPhotos > 0 ? { id: saved.id, count: failedPhotos } : null);
+    closeEditor(saved.id);
+  }
+
+  function handleCleared(id: MilestoneId) {
+    setReached((prev) => ({ ...prev, [id]: undefined }));
+    closeEditor(id);
   }
 
   if (!reached) {
     return loadError ? <ErrorBanner message={loadError} onRetry={load} /> : <LoadingScreen label="Loading milestones…" />;
   }
 
+  if (editingId) {
+    const info = ALL_MILESTONES.find(({ id }) => id === editingId);
+    if (!info) return <Navigate to="/milestones" replace />;
+    return (
+      <MilestoneForm
+        key={info.id}
+        id={info.id}
+        label={info.label}
+        existing={reached[info.id]}
+        birthDate={birthDate}
+        onSaved={handleSaved}
+        onCleared={handleCleared}
+        onCancel={() => closeEditor(info.id)}
+      />
+    );
+  }
+
   const total = MILESTONE_GROUPS.reduce((sum, group) => sum + countReached(group.milestones, reached), 0);
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
+      {viewing && <PhotoViewer {...viewing} onClose={() => setViewing(null)} />}
       {celebrating && <Confetti onDone={stopCelebrating} />}
       <h1 className="text-lg font-semibold text-slate-800">Milestones</h1>
 
@@ -91,8 +146,6 @@ export default function Milestones() {
         )}
       </div>
 
-      {clearError && <ErrorBanner message={clearError} />}
-
       {MILESTONE_GROUPS.map((group) => (
         <section key={group.title} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
           <div className="flex items-center justify-between">
@@ -104,7 +157,6 @@ export default function Milestones() {
           <ul className="mt-1 divide-y divide-slate-100">
             {group.milestones.map((info) => {
               const milestone = reached[info.id];
-              const isEditing = editingId === info.id;
               return (
                 <li key={info.id} className="flex gap-3 py-3">
                   <span
@@ -130,53 +182,57 @@ export default function Milestones() {
                           info.typicalAge && <p className="text-xs text-slate-500">{info.typicalAge}</p>
                         )}
                       </div>
-                      {!isEditing && (
-                        <div className="flex shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => setEditingId(info.id)}
-                            aria-label={`${milestone ? 'Edit' : 'Mark reached'}: ${info.label}`}
-                            className={`rounded-full px-3 py-2 text-xs font-medium ${
-                              milestone
-                                ? 'text-slate-600 active:bg-slate-100'
-                                : 'bg-violet-50 text-violet-700 active:bg-violet-100'
-                            }`}
-                          >
-                            {milestone ? 'Edit' : 'Mark'}
-                          </button>
-                          {milestone && (
-                            <button
-                              type="button"
-                              onClick={() => handleClear(info)}
-                              disabled={clearingId === info.id}
-                              aria-label={`Clear: ${info.label}`}
-                              className="rounded-full px-3 py-2 text-xs font-medium text-red-600 active:bg-red-50 disabled:opacity-50"
-                            >
-                              Clear
-                            </button>
-                          )}
-                        </div>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => startEditing(info.id)}
+                        aria-label={`${milestone ? 'Edit' : 'Mark reached'}: ${info.label}`}
+                        className={`shrink-0 rounded-full px-3 py-2 text-xs font-medium ${
+                          milestone
+                            ? 'text-slate-600 active:bg-slate-100'
+                            : 'bg-violet-50 text-violet-700 active:bg-violet-100'
+                        }`}
+                      >
+                        {milestone ? 'Edit' : 'Mark'}
+                      </button>
                     </div>
-                    {isEditing ? (
-                      <MilestoneForm
-                        id={info.id}
-                        existing={milestone}
-                        birthDate={birthDate}
-                        onSaved={handleSaved}
-                        onCancel={() => setEditingId(null)}
-                      />
-                    ) : (
-                      milestone && (
-                        <>
-                          {milestone.description && (
-                            <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-600">
-                              {milestone.description}
-                            </p>
-                          )}
-                          <p className="mt-1 text-xs text-slate-500">Added by {milestone.createdBy}</p>
-                        </>
-                      )
+                    {milestone && (
+                      <>
+                        {milestone.description && (
+                          <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-600">
+                            {milestone.description}
+                          </p>
+                        )}
+                        {milestone.photos && (
+                          <ul className="mt-2 flex flex-wrap gap-2">
+                            {milestone.photos.map((photo, i) => {
+                              const alt = `${info.label}, photo ${i + 1} of ${milestone.photos?.length}`;
+                              return (
+                                <li key={photo.id}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewing({ photo, alt })}
+                                    className="block overflow-hidden rounded-lg"
+                                  >
+                                    <img
+                                      src={photo.thumbnailUrl}
+                                      alt={alt}
+                                      loading="lazy"
+                                      className="h-20 w-20 bg-slate-100 object-cover"
+                                    />
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                        {failedUpload?.id === info.id && (
+                          <p role="alert" className="mt-1 text-sm text-red-600">
+                            Saved, but {failedUpload.count === 1 ? "1 photo didn't" : `${failedUpload.count} photos didn't`}{' '}
+                            upload. Tap Edit to add {failedUpload.count === 1 ? 'it' : 'them'} again.
+                          </p>
+                        )}
+                        <p className="mt-1 text-xs text-slate-500">Added by {milestone.createdBy}</p>
+                      </>
                     )}
                   </div>
                 </li>

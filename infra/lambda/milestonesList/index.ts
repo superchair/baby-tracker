@@ -2,6 +2,7 @@ import type { APIGatewayProxyEventV2WithLambdaAuthorizer, APIGatewayProxyStructu
 import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../shared/ddb.js";
 import { json, errorResponse, HttpError, getCaregiverName } from "../shared/http.js";
+import { signPhotoViews } from "../shared/photos.js";
 import {
   BABY_PK,
   MILESTONE_SK_PREFIX,
@@ -28,7 +29,11 @@ export async function handler(
     );
     const items = (result.Items as MilestoneRecord[] | undefined) ?? [];
 
-    const response: MilestonesResponse = { milestones: items.map(toMilestoneResponse) };
+    const response: MilestonesResponse = {
+      milestones: await Promise.all(
+        items.map(async (item) => toMilestoneResponse(item, await signPhotoViews(item.id, item.photoIds))),
+      ),
+    };
     return json(200, response);
   } catch (err) {
     if (err instanceof HttpError) {

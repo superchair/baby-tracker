@@ -2,9 +2,12 @@ import { handler as clearHandler } from '../lambda/milestonesClear/index';
 import { handler as listHandler } from '../lambda/milestonesList/index';
 import { handler as setHandler } from '../lambda/milestonesSet/index';
 import { ddb } from '../lambda/shared/ddb';
+import { s3 } from '../lambda/shared/photos';
 import { MILESTONE_IDS } from '../lambda/shared/types';
 
 const send = jest.spyOn(ddb, 'send') as unknown as jest.Mock;
+// Photos are covered in photos.test.ts.
+jest.spyOn(s3, 'send').mockImplementation(async () => ({}));
 
 function request(id?: string, body?: unknown, caregiverName = 'Test') {
   return {

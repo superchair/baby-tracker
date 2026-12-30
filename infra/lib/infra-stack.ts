@@ -1,6 +1,7 @@
 import * as cdk from 'aws-cdk-lib/core';
 import { Construct } from 'constructs';
 import { createTable } from './table';
+import { createPhotoBucket } from './photos';
 import { createAppSecret } from './secrets';
 import { createLambdas } from './lambdas';
 import { createSite, deploySiteAssets } from './site';
@@ -16,17 +17,20 @@ export class InfraStack extends cdk.Stack {
 
     const table = createTable(this);
     const secret = createAppSecret(this);
-    const lambdas = createLambdas(this, table, secret);
 
-    // Bucket + CloudFront distribution (created before the API so its
-    // domain name is available for the API's CORS allow-list).
+    // Bucket + CloudFront distribution (created first so its domain name is
+    // available for the CORS allow-lists).
     const site = createSite(this, SITE_DOMAIN_NAME);
 
-    const httpApi = createApi(this, lambdas, [
+    const corsOrigins = [
       `https://${SITE_DOMAIN_NAME}`,
       `https://${site.distribution.distributionDomainName}`,
       LOCAL_DEV_ORIGIN,
-    ]);
+    ];
+
+    const photoBucket = createPhotoBucket(this, corsOrigins);
+    const lambdas = createLambdas(this, table, secret, photoBucket);
+    const httpApi = createApi(this, lambdas, corsOrigins);
 
     // Uploads ../frontend/dist (if built) plus a generated config.json
     // pointing at the API, and invalidates the CloudFront cache.

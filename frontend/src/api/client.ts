@@ -11,6 +11,8 @@ import type {
   Milestone,
   MilestoneId,
   MilestonesResponse,
+  PhotoUpload,
+  PresignedUpload,
   PushSubscribeRequest,
   SetMilestoneRequest,
   UpdateConfigRequest,
@@ -146,6 +148,22 @@ export function setMilestone(id: MilestoneId, body: SetMilestoneRequest): Promis
 
 export function clearMilestone(id: MilestoneId): Promise<void> {
   return request<void>(`/milestones/${id}`, { method: 'DELETE' });
+}
+
+async function uploadFile({ url, fields }: PresignedUpload, file: Blob): Promise<void> {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
+  form.append('file', file);
+  // Goes straight to S3, so it must not carry the API's auth headers.
+  const res = await fetch(url, { method: 'POST', body: form });
+  if (!res.ok) throw new ApiError(res.status, `Upload failed (${res.status})`);
+}
+
+/** Uploads a photo and returns its id, which setMilestone then attaches. */
+export async function uploadPhoto(photo: Blob, thumbnail: Blob): Promise<string> {
+  const upload = await request<PhotoUpload>('/photo-uploads', { method: 'POST' });
+  await Promise.all([uploadFile(upload.photo, photo), uploadFile(upload.thumbnail, thumbnail)]);
+  return upload.id;
 }
 
 // ---- config ----

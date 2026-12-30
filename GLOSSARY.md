@@ -23,3 +23,7 @@ _Avoid_: Reaction, introduction
 **Milestone**:
 A named first in the baby's life, taken from a fixed list, that is either reached on a date or not yet reached. It is reached at most once, and it is never described as late or overdue.
 _Avoid_: Achievement, badge, goal
+
+**Photo**:
+A still image attached to a reached **Milestone**, kept as a scrapbook copy rather than the original. A **Milestone** can have several or none, and clearing it deletes them for good.
+_Avoid_: Picture, image, attachment

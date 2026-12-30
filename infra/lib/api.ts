@@ -101,6 +101,12 @@ export function createApi(
   });
 
   httpApi.addRoutes({
+    path: '/photo-uploads',
+    methods: [HttpMethod.POST],
+    integration: new HttpLambdaIntegration('PhotoUploadsCreateIntegration', lambdas.photoUploadsCreate),
+  });
+
+  httpApi.addRoutes({
     path: '/config',
     methods: [HttpMethod.GET],
     integration: new HttpLambdaIntegration('ConfigGetIntegration', lambdas.configGet),

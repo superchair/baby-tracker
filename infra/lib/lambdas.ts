@@ -3,6 +3,7 @@ import * as cdk from 'aws-cdk-lib/core';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as nodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 
@@ -16,6 +17,7 @@ export interface LambdaFunctions {
   milestonesList: nodejs.NodejsFunction;
   milestonesSet: nodejs.NodejsFunction;
   milestonesClear: nodejs.NodejsFunction;
+  photoUploadsCreate: nodejs.NodejsFunction;
   configGet: nodejs.NodejsFunction;
   configUpdate: nodejs.NodejsFunction;
   pushVapidKey: nodejs.NodejsFunction;
@@ -26,6 +28,7 @@ export interface LambdaFunctions {
 interface FnOptions {
   needsTable?: boolean;
   needsSecret?: boolean;
+  needsPhotos?: boolean;
   timeout?: cdk.Duration;
   extraEnv?: Record<string, string>;
   /**
@@ -43,6 +46,7 @@ export function createLambdas(
   scope: Construct,
   table: dynamodb.Table,
   secret: secretsmanager.Secret,
+  photoBucket: s3.Bucket,
 ): LambdaFunctions {
   const lambdaDir = path.join(__dirname, '..', 'lambda');
 
@@ -50,6 +54,7 @@ export function createLambdas(
     const {
       needsTable = true,
       needsSecret = true,
+      needsPhotos = false,
       timeout = cdk.Duration.seconds(10),
       extraEnv,
       memorySize = 256,
@@ -58,6 +63,8 @@ export function createLambdas(
     const environment: Record<string, string> = { ...extraEnv };
     if (needsTable) environment.TABLE_NAME = table.tableName;
     if (needsSecret) environment.SECRET_ARN = secret.secretArn;
+
+    if (needsPhotos) environment.PHOTO_BUCKET = photoBucket.bucketName;
 
     const f = new nodejs.NodejsFunction(scope, name, {
       entry: path.join(lambdaDir, name, 'index.ts'),
@@ -70,6 +77,9 @@ export function createLambdas(
       bundling: {
         minify: true,
         sourceMap: true,
+        // The S3 link-signing packages aren't documented as part of the Lambda
+        // runtime, so bundle the SDK instead of relying on the runtime's copy.
+        ...(needsPhotos && { externalModules: [] }),
       },
     });
 
@@ -83,6 +93,16 @@ export function createLambdas(
   // grantReadWriteData doesn't cover TransactWriteItems -- eventsUpdate needs
   // it to atomically move an event to a new sort key when its time is edited.
   table.grant(eventsUpdate, 'dynamodb:TransactWriteItems');
+
+  const milestonesList = fn('milestonesList', { needsSecret: false, needsPhotos: true, memorySize: 512 });
+  photoBucket.grantRead(milestonesList);
+  const milestonesSet = fn('milestonesSet', { needsSecret: false, needsPhotos: true });
+  photoBucket.grantReadWrite(milestonesSet);
+  const milestonesClear = fn('milestonesClear', { needsSecret: false, needsPhotos: true });
+  photoBucket.grantRead(milestonesClear);
+  photoBucket.grantDelete(milestonesClear);
+  const photoUploadsCreate = fn('photoUploadsCreate', { needsTable: false, needsSecret: false, needsPhotos: true });
+  photoBucket.grantPut(photoUploadsCreate, 'pending/*');
 
   return {
     authorizer: fn('authorizer', {
@@ -99,9 +119,10 @@ export function createLambdas(
     eventsUpdate,
     eventsDelete: fn('eventsDelete', { needsSecret: false }),
     exposuresGet: fn('exposuresGet', { needsSecret: false }),
-    milestonesList: fn('milestonesList', { needsSecret: false }),
-    milestonesSet: fn('milestonesSet', { needsSecret: false }),
-    milestonesClear: fn('milestonesClear', { needsSecret: false }),
+    milestonesList,
+    milestonesSet,
+    milestonesClear,
+    photoUploadsCreate,
     configGet: fn('configGet', { needsSecret: false }),
     configUpdate: fn('configUpdate', { needsSecret: false }),
     pushVapidKey: fn('pushVapidKey', { needsTable: false }),

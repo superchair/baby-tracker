@@ -143,6 +143,9 @@ immediately.
   milestones, push subscriptions, and a singleton household config item.
   Point-in-time recovery and deletion protection are on, and the table is
   retained if the stack is deleted.
+- **S3 (photos)** — private bucket for milestone photos, retained if the
+  stack is deleted. Browsers upload and view through short-lived links
+  signed by the API. Unversioned, so deleted photos can't be recovered.
 - **Secrets Manager** — `baby-tracker/app-secrets`, bootstrapped via
   `scripts/setup-secrets.mjs` (see above).
 - **Lambda** — Node.js 20.x / ARM_64, bundled with esbuild via
