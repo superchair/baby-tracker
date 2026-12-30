@@ -16,6 +16,7 @@ import { AuthProvider } from './context/AuthContext';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const History = lazy(() => import('./pages/History'));
 const Login = lazy(() => import('./pages/Login'));
+const Milestones = lazy(() => import('./pages/Milestones'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Stats = lazy(() => import('./pages/Stats'));
 
@@ -103,6 +104,7 @@ function App() {
                     <Route path="/" element={<Dashboard />} />
                     <Route path="/history" element={<History />} />
                     <Route path="/stats" element={<Stats />} />
+                    <Route path="/milestones" element={<Milestones />} />
                     <Route path="/settings" element={<Settings />} />
                   </Route>
                 </Route>

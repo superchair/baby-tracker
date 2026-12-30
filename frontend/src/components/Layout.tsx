@@ -5,6 +5,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: '🏠', end: true },
   { to: '/history', label: 'History', icon: '📋', end: false },
   { to: '/stats', label: 'Stats', icon: '📊', end: false },
+  { to: '/milestones', label: 'Milestones', icon: '🏆', end: false },
   { to: '/settings', label: 'Settings', icon: '⚙️', end: false },
 ];
 
@@ -58,7 +59,7 @@ export function Layout() {
         <Outlet />
       </main>
 
-      {/* Bottom tab bar - mobile */}
+      {/* Bottom tab bar - mobile. Log out is on the Settings page at this size. */}
       <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
         {NAV_ITEMS.map((item) => (
           <NavLink
@@ -71,10 +72,6 @@ export function Layout() {
             {item.label}
           </NavLink>
         ))}
-        <button type="button" onClick={logout} className={navLinkClass(false, 'py-2')}>
-          <span className="text-xl">🚪</span>
-          Log out
-        </button>
       </nav>
     </div>
   );

@@ -8,7 +8,11 @@ import type {
   ExposuresResponse,
   GetEventsQuery,
   GetEventsResponse,
+  Milestone,
+  MilestoneId,
+  MilestonesResponse,
   PushSubscribeRequest,
+  SetMilestoneRequest,
   UpdateConfigRequest,
   UpdateEventRequest,
   VapidPublicKeyResponse,
@@ -127,6 +131,21 @@ export function deleteEvent(id: string, startTime: string): Promise<void> {
 
 export function getExposures(): Promise<ExposuresResponse> {
   return request<ExposuresResponse>('/exposures');
+}
+
+// ---- milestones ----
+
+export function getMilestones(): Promise<MilestonesResponse> {
+  return request<MilestonesResponse>('/milestones');
+}
+
+/** Marks a milestone as reached, or edits one that already is. */
+export function setMilestone(id: MilestoneId, body: SetMilestoneRequest): Promise<Milestone> {
+  return request<Milestone>(`/milestones/${id}`, { method: 'PUT', body });
+}
+
+export function clearMilestone(id: MilestoneId): Promise<void> {
+  return request<void>(`/milestones/${id}`, { method: 'DELETE' });
 }
 
 // ---- config ----

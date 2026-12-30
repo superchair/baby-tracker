@@ -139,8 +139,8 @@ immediately.
 ## Architecture summary
 
 - **DynamoDB** — single table `BabyTrackerTable` (PAY_PER_REQUEST,
-  `PK`/`SK`, GSI `GSI1` on `GSI1PK`/`GSI1SK`) holding events, push
-  subscriptions, and a singleton household config item.
+  `PK`/`SK`, GSI `GSI1` on `GSI1PK`/`GSI1SK`) holding events, reached
+  milestones, push subscriptions, and a singleton household config item.
   Point-in-time recovery and deletion protection are on, and the table is
   retained if the stack is deleted.
 - **Secrets Manager** — `baby-tracker/app-secrets`, bootstrapped via

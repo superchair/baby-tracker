@@ -140,6 +140,117 @@ export interface ExposuresResponse {
   exposures: AllergenExposure[];
 }
 
+// -------- Milestones --------
+
+// Ids are stored in the table, so never rename one that has shipped. Labels,
+// groups and typical ages live in frontend/src/utils/milestones.ts.
+export const MILESTONE_IDS = [
+  // Smiles & social
+  "SOCIAL_SMILE",
+  "LAUGHS",
+  "KNOWS_FAMILIAR_PEOPLE",
+  "RESPONDS_TO_NAME",
+  "ENJOYS_PEEKABOO",
+  "PLAYS_PAT_A_CAKE",
+  "CLAPS",
+  "SHOWS_AFFECTION",
+  "HELPS_GET_DRESSED",
+  // Sounds & words
+  "COOS",
+  "SQUEALS_OR_RASPBERRIES",
+  "BABBLES",
+  "WAVES_BYE_BYE",
+  "SAYS_MAMA_OR_DADA",
+  "FIRST_OTHER_WORD",
+  "POINTS_TO_ASK",
+  "FOLLOWS_ONE_STEP_DIRECTION",
+  "TWO_WORDS_TOGETHER",
+  // Moving
+  "LIFTS_HEAD",
+  "HOLDS_HEAD_STEADY",
+  "ROLLS_TUMMY_TO_BACK",
+  "ROLLS_BACK_TO_TUMMY",
+  "SITS_WITHOUT_SUPPORT",
+  "CRAWLS",
+  "PULLS_TO_STAND",
+  "WALKS_HOLDING_FURNITURE",
+  "STANDS_ALONE",
+  "FIRST_STEPS",
+  "WALKS_ALONE",
+  "CLIMBS_ONTO_FURNITURE",
+  "RUNS",
+  "KICKS_BALL",
+  // Hands & play
+  "HANDS_TO_MOUTH",
+  "REACHES_FOR_TOY",
+  "PASSES_TOY_BETWEEN_HANDS",
+  "PINCER_GRASP",
+  "STACKS_TWO_OBJECTS",
+  "FEEDS_SELF_WITH_FINGERS",
+  "SCRIBBLES",
+  "EATS_WITH_SPOON",
+  // Keepsakes
+  "FIRST_TOOTH",
+  "FIRST_SOLID_FOOD",
+  "FIRST_BATH",
+  "FIRST_HAIRCUT",
+  "FIRST_FULL_NIGHTS_SLEEP",
+  "FIRST_OUTING",
+  "FIRST_TRIP_AWAY",
+  "FIRST_SWIM",
+  "FIRST_SHOES",
+  "MEETS_GRANDPARENTS",
+  "FIRST_HOLIDAY",
+  "FIRST_BIRTHDAY",
+] as const;
+export type MilestoneId = (typeof MILESTONE_IDS)[number];
+
+export function isMilestoneId(value: string | undefined): value is MilestoneId {
+  return (MILESTONE_IDS as readonly (string | undefined)[]).includes(value);
+}
+
+/** A milestone that has been reached; ones not reached yet have no record. */
+export interface MilestoneResponse {
+  id: MilestoneId;
+  /** Calendar date (yyyy-mm-dd) with no time or timezone, unlike an event's startTime. */
+  date: string;
+  description?: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface MilestoneRecord extends MilestoneResponse {
+  PK: string;
+  SK: string;
+}
+
+export interface MilestonesResponse {
+  milestones: MilestoneResponse[];
+}
+
+export const MILESTONE_SK_PREFIX = "MILESTONE#";
+
+export function milestoneSK(id: MilestoneId): string {
+  return `${MILESTONE_SK_PREFIX}${id}`;
+}
+
+export function toMilestoneResponse(item: MilestoneRecord): MilestoneResponse {
+  return {
+    id: item.id,
+    date: item.date,
+    description: item.description,
+    createdBy: item.createdBy,
+    createdAt: item.createdAt,
+  };
+}
+
+export const SetMilestoneBodySchema = z
+  .object({
+    date: z.iso.date(),
+    description: z.string().trim().max(2000).optional(),
+  })
+  .strict();
+
 // -------- Household config --------
 
 export interface ReminderThresholds {

@@ -30,7 +30,7 @@ npx jest -t "name of test"          # one test by name
 AWS_PROFILE=superchair npx cdk diff
 ```
 
-`npm test` covers only the solids and exposures handlers, with DynamoDB mocked (`test/solids.test.ts`); the CDK template test is an empty placeholder. The frontend has no test runner.
+`npm test` covers only the solids, exposures and milestones handlers, with DynamoDB mocked, plus the table's backup settings; `test/infra.test.ts` is an empty placeholder. The frontend has no test runner.
 
 There is no local backend: `npm run dev` talks to the deployed API, so events logged locally are written to the production table.
 
@@ -61,6 +61,11 @@ cd frontend && npm run build && cd ../infra && AWS_PROFILE=superchair npx cdk de
 - Listing by type uses `GSI1`; listing everything uses the main table.
 - `GET /exposures` counts allergen exposures by reading every solids event, with no date limit.
 - `GET /events` silently clamps to 90 days and 1000 items, and defaults to the last 30 days. Pass `limit` when only the latest event is needed, as the dashboard does.
+
+**Milestones:** these are not events. Each reached milestone is one item keyed by its id, so it can only be reached once, and it holds a `yyyy-mm-dd` calendar date rather than a UTC timestamp.
+
+- The ids are in `infra/lambda/shared/types.ts` and `frontend/src/api/types.ts`; labels, groups and typical ages are in `frontend/src/utils/milestones.ts`. Never rename an id that has shipped, because it is stored in the table.
+- The feature only celebrates. Never show a milestone as late or overdue.
 
 **Reminders:** EventBridge runs `reminderCheck` every 15 minutes. It dedupes by storing the `startTime` of the event it last notified about in `lastNotifiedAt` on the config item. Push endpoints are restricted by `isAllowedPushEndpoint` to prevent SSRF, checked both when subscribing and before sending. VAPID keys live in Secrets Manager and are created by `infra/scripts/setup-secrets.mjs`; re-running it breaks existing subscriptions.
 

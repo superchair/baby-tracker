@@ -19,3 +19,7 @@ _Avoid_: Allergy, ingredient
 **Exposure**:
 One occasion of **Solids** that contained a given **Allergen**. It says nothing about whether the baby reacted.
 _Avoid_: Reaction, introduction
+
+**Milestone**:
+A named first in the baby's life, taken from a fixed list, that is either reached on a date or not yet reached. It is reached at most once, and it is never described as late or overdue.
+_Avoid_: Achievement, badge, goal

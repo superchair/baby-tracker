@@ -19,6 +19,8 @@ phone, installed as a PWA.
 - Filterable history (by type, date range, caregiver), with inline editing
 - Stats: feedings per day, feeding volume (total + average per feeding),
   diaper changes per day, all-time exposures per allergen
+- Milestones: a checklist of 52 firsts up to age two, each with the date,
+  the baby's age in weeks and an optional description
 - Push notification reminders when it's been a while since the last
   feeding/diaper change
 - Installable as a PWA on iOS/Android/desktop

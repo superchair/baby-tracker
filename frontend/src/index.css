@@ -7,3 +7,12 @@
 .recharts-wrapper *:focus {
   outline: none;
 }
+
+@keyframes confetti-fall {
+  from {
+    transform: translateY(-10vh) rotate(0deg);
+  }
+  to {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}

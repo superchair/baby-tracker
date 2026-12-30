@@ -3,6 +3,7 @@ import { ApiError, getConfig, getVapidPublicKey, subscribePush, updateConfig } f
 import type { BabyConfig } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { LoadingScreen } from '../components/LoadingScreen';
+import { useAuth } from '../context/AuthContext';
 import { getServiceWorkerRegistration, urlBase64ToUint8Array } from '../utils/push';
 
 function minutesToHoursString(minutes: number): string {
@@ -17,6 +18,7 @@ function hoursStringToMinutes(hours: string): number {
 type PushStatus = { kind: 'idle' | 'busy' | 'success' | 'error' | 'unsupported'; message?: string };
 
 export default function Settings() {
+  const { logout } = useAuth();
   const [config, setConfig] = useState<BabyConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -200,6 +202,15 @@ export default function Settings() {
           {pushStatus.kind === 'busy' ? 'Enabling…' : 'Enable notifications'}
         </button>
       </div>
+
+      {/* Wider screens have this in the header. */}
+      <button
+        type="button"
+        onClick={logout}
+        className="w-full rounded-xl bg-white py-3 text-base font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 active:bg-slate-100 sm:hidden"
+      >
+        Log out
+      </button>
 
       {config && (
         <p className="text-center text-xs text-slate-400">

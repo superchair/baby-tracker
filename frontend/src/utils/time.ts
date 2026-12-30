@@ -84,3 +84,16 @@ export function formatMinutesOfDay(minutes: number): string {
   const d = new Date(2000, 0, 1, 0, minutes);
   return d.toLocaleTimeString([], { hour: 'numeric' });
 }
+
+/** "Aug 31, 2026" for a yyyy-mm-dd calendar date, without shifting it across timezones. */
+export function formatCalendarDate(date: string): string {
+  return formatDate(`${date}T00:00:00`);
+}
+
+/** "22 weeks old" on `date`, rounded to the nearest week. Both are yyyy-mm-dd. */
+export function formatAgeInWeeks(birthDate: string, date: string): string {
+  // Date-only strings parse as UTC, so DST changes can't skew the difference.
+  const weeks = Math.round((Date.parse(date) - Date.parse(birthDate)) / (7 * 24 * 60 * 60 * 1000));
+  if (weeks === 0) return 'newborn';
+  return `${weeks} ${weeks === 1 ? 'week' : 'weeks'} old`;
+}

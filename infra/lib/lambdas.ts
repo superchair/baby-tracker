@@ -13,6 +13,9 @@ export interface LambdaFunctions {
   eventsUpdate: nodejs.NodejsFunction;
   eventsDelete: nodejs.NodejsFunction;
   exposuresGet: nodejs.NodejsFunction;
+  milestonesList: nodejs.NodejsFunction;
+  milestonesSet: nodejs.NodejsFunction;
+  milestonesClear: nodejs.NodejsFunction;
   configGet: nodejs.NodejsFunction;
   configUpdate: nodejs.NodejsFunction;
   pushVapidKey: nodejs.NodejsFunction;
@@ -96,6 +99,9 @@ export function createLambdas(
     eventsUpdate,
     eventsDelete: fn('eventsDelete', { needsSecret: false }),
     exposuresGet: fn('exposuresGet', { needsSecret: false }),
+    milestonesList: fn('milestonesList', { needsSecret: false }),
+    milestonesSet: fn('milestonesSet', { needsSecret: false }),
+    milestonesClear: fn('milestonesClear', { needsSecret: false }),
     configGet: fn('configGet', { needsSecret: false }),
     configUpdate: fn('configUpdate', { needsSecret: false }),
     pushVapidKey: fn('pushVapidKey', { needsTable: false }),

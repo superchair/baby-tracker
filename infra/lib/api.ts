@@ -31,6 +31,7 @@ export function createApi(
       allowMethods: [
         CorsHttpMethod.GET,
         CorsHttpMethod.POST,
+        CorsHttpMethod.PUT,
         CorsHttpMethod.PATCH,
         CorsHttpMethod.DELETE,
         CorsHttpMethod.OPTIONS,
@@ -79,6 +80,24 @@ export function createApi(
     path: '/exposures',
     methods: [HttpMethod.GET],
     integration: new HttpLambdaIntegration('ExposuresGetIntegration', lambdas.exposuresGet),
+  });
+
+  httpApi.addRoutes({
+    path: '/milestones',
+    methods: [HttpMethod.GET],
+    integration: new HttpLambdaIntegration('MilestonesListIntegration', lambdas.milestonesList),
+  });
+
+  httpApi.addRoutes({
+    path: '/milestones/{id}',
+    methods: [HttpMethod.PUT],
+    integration: new HttpLambdaIntegration('MilestonesSetIntegration', lambdas.milestonesSet),
+  });
+
+  httpApi.addRoutes({
+    path: '/milestones/{id}',
+    methods: [HttpMethod.DELETE],
+    integration: new HttpLambdaIntegration('MilestonesClearIntegration', lambdas.milestonesClear),
   });
 
   httpApi.addRoutes({
