@@ -39,7 +39,7 @@ already-authenticated trust boundary).
 
 | Severity | Finding |
 |---|---|
-| **Medium** | **No DynamoDB backup** (no point-in-time recovery, `RemovalPolicy.DESTROY`) — `infra/lib/table.ts`. This now holds real, irreplaceable family data with no restore path if a bad deploy or bug destroys it. |
+| **Medium** | ✅ **Fixed** (2026-12-30) — **No DynamoDB backup** (no point-in-time recovery, `RemovalPolicy.DESTROY`) — `infra/lib/table.ts`. The table holds real, irreplaceable family data and had no restore path if a bad deploy or bug destroyed it. Fixed by enabling point-in-time recovery and deletion protection, and switching to `RemovalPolicy.RETAIN`. Takes effect at the next deploy. |
 | **Low** | Production API's CORS allow-list permanently includes `http://localhost:5173` (`infra/lib/infra-stack.ts`) — low actual risk, just unnecessary exposure. |
 | **Informational** | PWA manifest description still mentions "sleep" events, which were removed (`frontend/vite.config.ts`). |
 | **Informational** | `sourceMap: true` on all Lambda bundles (`infra/lib/lambdas.ts`) with nothing configured to consume the source maps — dead weight in the deployed package. |

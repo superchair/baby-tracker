@@ -17,7 +17,10 @@ export function createTable(scope: Construct): dynamodb.Table {
     partitionKey: { name: 'PK', type: dynamodb.AttributeType.STRING },
     sortKey: { name: 'SK', type: dynamodb.AttributeType.STRING },
     billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
-    removalPolicy: cdk.RemovalPolicy.DESTROY,
+    // Irreplaceable family data: keep restorable, and never delete with the stack.
+    pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+    deletionProtection: true,
+    removalPolicy: cdk.RemovalPolicy.RETAIN,
   });
 
   table.addGlobalSecondaryIndex({

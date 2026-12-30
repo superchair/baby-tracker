@@ -141,6 +141,8 @@ immediately.
 - **DynamoDB** — single table `BabyTrackerTable` (PAY_PER_REQUEST,
   `PK`/`SK`, GSI `GSI1` on `GSI1PK`/`GSI1SK`) holding events, push
   subscriptions, and a singleton household config item.
+  Point-in-time recovery and deletion protection are on, and the table is
+  retained if the stack is deleted.
 - **Secrets Manager** — `baby-tracker/app-secrets`, bootstrapped via
   `scripts/setup-secrets.mjs` (see above).
 - **Lambda** — Node.js 20.x / ARM_64, bundled with esbuild via
